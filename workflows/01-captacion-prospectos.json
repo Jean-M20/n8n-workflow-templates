@@ -1,0 +1,277 @@
+{
+  "name": "01 · Captación de prospectos desde formulario web",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inscripcion",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1c5ec643-2eeb-5d99-90ee-df1cae05faeb",
+      "name": "Webhook: formulario de inscripción",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "d115aaad-9000-5602-b07c-8de522728e20"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "nombre",
+              "value": "={{ ($json.body.nombre || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "email",
+              "value": "={{ ($json.body.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "telefono",
+              "value": "={{ ($json.body.telefono || '').replace(/\\D/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "programa",
+              "value": "={{ $json.body.programa || 'Sin especificar' }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "fuente",
+              "value": "={{ $json.body.utm_source || 'web' }}",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "fecha",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4a68d052-8cad-59f4-a2ea-416ad1e36cfa",
+      "name": "Normalizar datos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.nombre.length }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8d20d547-a877-574a-b724-93d861e06ef7",
+      "name": "¿Datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REEMPLAZAR_ID_HOJA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "prospectos"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "email"
+          ],
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "3e806b81-1447-5216-b740-1a2a03540ef8",
+      "name": "Registrar prospecto (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "notificaciones@ejemplo.edu",
+        "toEmail": "asesores@ejemplo.edu",
+        "subject": "=Nuevo prospecto: {{ $('Normalizar datos').item.json.nombre }} ({{ $('Normalizar datos').item.json.programa }})",
+        "emailFormat": "text",
+        "text": "=Nombre: {{ $('Normalizar datos').item.json.nombre }}\nEmail: {{ $('Normalizar datos').item.json.email }}\nTeléfono: {{ $('Normalizar datos').item.json.telefono }}\nPrograma: {{ $('Normalizar datos').item.json.programa }}\nFuente: {{ $('Normalizar datos').item.json.fuente }}",
+        "options": {}
+      },
+      "id": "87216a06-19ed-561d-b0ee-2d413b90c861",
+      "name": "Avisar al asesor",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, mensaje: 'Recibimos tus datos. Un asesor te contactará pronto.' } }}",
+        "options": {}
+      },
+      "id": "04561d20-ed6e-568d-8a17-d42878526f12",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, mensaje: 'Revisa tu nombre y correo.' } }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "62d7f7d3-fb62-5384-8950-475c67753cb1",
+      "name": "Responder error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook: formulario de inscripción": {
+      "main": [
+        [
+          {
+            "node": "Normalizar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar datos": {
+      "main": [
+        [
+          {
+            "node": "¿Datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Registrar prospecto (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar prospecto (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Avisar al asesor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al asesor": {
+      "main": [
+        [
+          {
+            "node": "Responder OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Bogota"
+  },
+  "tags": [
+    {
+      "name": "captación"
+    },
+    {
+      "name": "crm"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

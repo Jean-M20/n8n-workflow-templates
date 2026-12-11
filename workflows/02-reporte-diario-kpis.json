@@ -1,0 +1,130 @@
+{
+  "name": "02 · Reporte diario de KPIs por correo",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "3770a016-be19-544e-a510-566accad60b4",
+      "name": "Cada día 7:00 a. m.",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REEMPLAZAR_ID_HOJA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "prospectos"
+        },
+        "options": {}
+      },
+      "id": "ca9e20e5-18e5-564d-ba1b-ff80f2446989",
+      "name": "Leer prospectos (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// KPIs de las últimas 24 horas y acumulado por programa\nconst ahora = new Date();\nconst desde = new Date(ahora.getTime() - 24 * 3600 * 1000);\nconst filas = $input.all().map(i => i.json);\nconst nuevos = filas.filter(f => new Date(f.fecha) >= desde);\nconst porPrograma = {};\nfor (const f of nuevos) porPrograma[f.programa] = (porPrograma[f.programa] || 0) + 1;\nconst porFuente = {};\nfor (const f of nuevos) porFuente[f.fuente] = (porFuente[f.fuente] || 0) + 1;\nconst filasHtml = Object.entries(porPrograma)\n  .sort((a, b) => b[1] - a[1])\n  .map(([p, n]) => `<tr><td>${p}</td><td style=\"text-align:right\">${n}</td></tr>`).join('');\nreturn [{ json: {\n  total_acumulado: filas.length,\n  nuevos_24h: nuevos.length,\n  por_programa: porPrograma,\n  por_fuente: porFuente,\n  tabla_html: `<table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse\">\n    <tr><th>Programa</th><th>Nuevos (24 h)</th></tr>${filasHtml || '<tr><td colspan=2>Sin registros</td></tr>'}</table>`\n}}];"
+      },
+      "id": "6ba44c30-de37-5c01-aa12-a59e5dcdd8c9",
+      "name": "Calcular KPIs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "reportes@ejemplo.edu",
+        "toEmail": "direccion@ejemplo.edu",
+        "subject": "=Reporte diario de captación · {{ $now.toFormat('dd/LL/yyyy') }}",
+        "emailFormat": "html",
+        "html": "=<h2>Captación de las últimas 24 horas</h2><p><b>Nuevos prospectos:</b> {{ $json.nuevos_24h }} · <b>Acumulado:</b> {{ $json.total_acumulado }}</p>{{ $json.tabla_html }}<p style='color:#888'>Generado automáticamente con n8n.</p>",
+        "options": {}
+      },
+      "id": "e0e77947-50aa-5bde-a763-a41d9ec69490",
+      "name": "Enviar reporte a dirección",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Cada día 7:00 a. m.": {
+      "main": [
+        [
+          {
+            "node": "Leer prospectos (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer prospectos (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Calcular KPIs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular KPIs": {
+      "main": [
+        [
+          {
+            "node": "Enviar reporte a dirección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Bogota"
+  },
+  "tags": [
+    {
+      "name": "reportes"
+    },
+    {
+      "name": "kpi"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

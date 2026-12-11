@@ -1,0 +1,101 @@
+{
+  "name": "04 · Alerta global de errores",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "98137462-1cfe-5fab-927e-9babf2bd1866",
+      "name": "Cuando falle un flujo",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "titulo",
+              "value": "=⚠️ Falló el flujo «{{ $json.workflow.name }}»",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "detalle",
+              "value": "=Nodo: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nEjecución: {{ $json.execution.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "addfa269-6775-5772-8cf0-b0d7e8e5c793",
+      "name": "Armar mensaje",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alertas@ejemplo.edu",
+        "toEmail": "transformacion.digital@ejemplo.edu",
+        "subject": "={{ $json.titulo }}",
+        "emailFormat": "text",
+        "text": "={{ $json.detalle }}",
+        "options": {}
+      },
+      "id": "c7ec0832-925b-5efc-b9e2-7e2f3e1c1a0e",
+      "name": "Enviar alerta",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Cuando falle un flujo": {
+      "main": [
+        [
+          {
+            "node": "Armar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar mensaje": {
+      "main": [
+        [
+          {
+            "node": "Enviar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Bogota"
+  },
+  "tags": [
+    {
+      "name": "monitoreo"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

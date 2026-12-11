@@ -1,0 +1,307 @@
+{
+  "name": "03 · Enrutamiento de consultas por área",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mensaje-entrante",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "368224a7-1424-5aff-94dc-04a53b0fc2fb",
+      "name": "Webhook: mensaje entrante",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "bd5b9824-d36a-5b6d-849a-5a42f27db6c7"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Clasificación por palabras clave (reemplazable por un modelo de IA)\nconst reglas = [\n  { area: 'cartera',     palabras: ['pago', 'pagar', 'saldo', 'factura', 'devolución', 'cuota'] },\n  { area: 'academico',   palabras: ['nota', 'módulo', 'modulo', 'horario', 'clase', 'docente'] },\n  { area: 'bienestar',   palabras: ['reintegro', 'retiro', 'aplazar', 'apoyo', 'psicolog'] },\n  { area: 'admisiones',  palabras: ['inscrip', 'matrícula', 'matricula', 'programa', 'precio', 'costo'] },\n];\nreturn $input.all().map(item => {\n  const texto = (item.json.body?.mensaje || '').toLowerCase();\n  const hit = reglas.find(r => r.palabras.some(p => texto.includes(p)));\n  return { json: { ...item.json.body, area: hit ? hit.area : 'general', texto } };\n});"
+      },
+      "id": "8c46541c-9e14-5f5e-a769-9cd06f8192d4",
+      "name": "Clasificar intención",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.area }}",
+                    "rightValue": "cartera",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "cartera"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.area }}",
+                    "rightValue": "academico",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "academico"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.area }}",
+                    "rightValue": "bienestar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "bienestar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.area }}",
+                    "rightValue": "admisiones",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "admisiones"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "de740875-a0b7-592c-beba-172117813ca0",
+      "name": "Enrutar por área",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "bot@ejemplo.edu",
+        "toEmail": "cartera@ejemplo.edu",
+        "subject": "=[cartera] Nueva consulta de {{ $json.nombre || $json.telefono }}",
+        "emailFormat": "text",
+        "text": "=Mensaje: {{ $json.mensaje }}\nContacto: {{ $json.telefono }}",
+        "options": {}
+      },
+      "id": "e8d7e511-241c-50b9-8bda-58612ea99c20",
+      "name": "Notificar · cartera",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        700,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "bot@ejemplo.edu",
+        "toEmail": "coordinacion@ejemplo.edu",
+        "subject": "=[academico] Nueva consulta de {{ $json.nombre || $json.telefono }}",
+        "emailFormat": "text",
+        "text": "=Mensaje: {{ $json.mensaje }}\nContacto: {{ $json.telefono }}",
+        "options": {}
+      },
+      "id": "b155ba7a-428e-5703-a7ed-af8683b8d500",
+      "name": "Notificar · academico",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        700,
+        190
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "bot@ejemplo.edu",
+        "toEmail": "bienestar@ejemplo.edu",
+        "subject": "=[bienestar] Nueva consulta de {{ $json.nombre || $json.telefono }}",
+        "emailFormat": "text",
+        "text": "=Mensaje: {{ $json.mensaje }}\nContacto: {{ $json.telefono }}",
+        "options": {}
+      },
+      "id": "85c72442-07ef-5816-b1bd-30fae20b81f0",
+      "name": "Notificar · bienestar",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "bot@ejemplo.edu",
+        "toEmail": "admisiones@ejemplo.edu",
+        "subject": "=[admisiones] Nueva consulta de {{ $json.nombre || $json.telefono }}",
+        "emailFormat": "text",
+        "text": "=Mensaje: {{ $json.mensaje }}\nContacto: {{ $json.telefono }}",
+        "options": {}
+      },
+      "id": "568b1bad-0f69-57d1-99f8-ef2491aaacc8",
+      "name": "Notificar · admisiones",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        700,
+        410
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "bot@ejemplo.edu",
+        "toEmail": "atencion@ejemplo.edu",
+        "subject": "=[general] Nueva consulta de {{ $json.nombre || $json.telefono }}",
+        "emailFormat": "text",
+        "text": "=Mensaje: {{ $json.mensaje }}\nContacto: {{ $json.telefono }}",
+        "options": {}
+      },
+      "id": "90fa6324-3d7b-5e93-9ccb-0624a2cdfa7a",
+      "name": "Notificar · general",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        700,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook: mensaje entrante": {
+      "main": [
+        [
+          {
+            "node": "Clasificar intención",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar intención": {
+      "main": [
+        [
+          {
+            "node": "Enrutar por área",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutar por área": {
+      "main": [
+        [
+          {
+            "node": "Notificar · cartera",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar · academico",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar · bienestar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar · admisiones",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar · general",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Bogota"
+  },
+  "tags": [
+    {
+      "name": "atención"
+    },
+    {
+      "name": "whatsapp"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
