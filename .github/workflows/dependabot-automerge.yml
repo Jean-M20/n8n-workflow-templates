@@ -23,6 +23,7 @@ jobs:
         run: |
           python scripts/build_workflows.py
           git diff --exit-code workflows/
+          node scripts/probar_nodos_code.mjs
       - name: Fusionar
         if: steps.meta.outputs.update-type != 'version-update:semver-major'
         run: gh pr merge "$PR_URL" --squash --delete-branch

@@ -1,0 +1,130 @@
+{
+  "name": "05 · Seguimiento de prospectos sin contactar",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "20a8133d-bc23-5afd-8bbe-570173f94311",
+      "name": "Cada día 9:00 a. m.",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REEMPLAZAR_ID_HOJA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "prospectos"
+        },
+        "options": {}
+      },
+      "id": "ca9e20e5-18e5-564d-ba1b-ff80f2446989",
+      "name": "Leer prospectos (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prospectos sin gestión: más de 48 h y menos de 30 días desde el registro.\n// La columna «estado» la llena el asesor (p. ej. «contactado», «matriculado», «descartado»);\n// vacía o «nuevo» significa pendiente. Si no hay pendientes no se devuelve nada y no sale correo.\nconst HORAS_MIN = 48;\nconst DIAS_MAX = 30;\nconst ahora = Date.now();\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst vistos = new Set();\nconst pendientes = [];\nfor (const { json: f } of $input.all()) {\n  const email = String(f.email || '').trim().toLowerCase();\n  if (!email || vistos.has(email)) continue;   // la primera fila de cada email manda\n  vistos.add(email);\n  const registro = new Date(f.fecha).getTime();\n  if (Number.isNaN(registro)) continue;        // fecha ilegible: no se adivina\n  const horas = (ahora - registro) / 3600000;\n  const estado = String(f.estado || '').trim().toLowerCase();\n  if (estado && estado !== 'nuevo') continue;\n  if (horas < HORAS_MIN || horas > DIAS_MAX * 24) continue;\n  pendientes.push({\n    nombre: String(f.nombre || ''), email, telefono: String(f.telefono || ''),\n    programa: f.programa || 'Sin especificar', dias: Math.floor(horas / 24),\n  });\n}\nif (!pendientes.length) return [];\npendientes.sort((a, b) => b.dias - a.dias);\nconst filas = pendientes.map(p =>\n  `<tr><td>${esc(p.nombre)}</td><td>${esc(p.programa)}</td><td>${esc(p.telefono)}</td><td>${esc(p.email)}</td><td style=\"text-align:right\">${p.dias}</td></tr>`).join('');\nreturn [{ json: {\n  total: pendientes.length,\n  pendientes,\n  tabla_html: `<table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse\">\n    <tr><th>Nombre</th><th>Programa</th><th>Teléfono</th><th>Email</th><th>Días sin contacto</th></tr>${filas}</table>`\n}}];"
+      },
+      "id": "3ec24e49-0f49-5de6-8729-48295cee0a38",
+      "name": "Filtrar sin contactar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "notificaciones@ejemplo.edu",
+        "toEmail": "asesores@ejemplo.edu",
+        "subject": "={{ $json.total }} prospecto(s) sin contactar hace más de 48 h",
+        "emailFormat": "html",
+        "html": "=<h2>Prospectos pendientes de contacto</h2><p>Ordenados por antigüedad. Al gestionarlos, escribe el resultado en la columna <b>estado</b> de la hoja.</p>{{ $json.tabla_html }}<p style='color:#888'>Generado automáticamente con n8n.</p>",
+        "options": {}
+      },
+      "id": "75e78f31-afd4-573d-901a-d49c6e40e6c3",
+      "name": "Enviar lista a asesores",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Cada día 9:00 a. m.": {
+      "main": [
+        [
+          {
+            "node": "Leer prospectos (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer prospectos (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Filtrar sin contactar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar sin contactar": {
+      "main": [
+        [
+          {
+            "node": "Enviar lista a asesores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Bogota"
+  },
+  "tags": [
+    {
+      "name": "captación"
+    },
+    {
+      "name": "seguimiento"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
