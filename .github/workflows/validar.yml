@@ -14,7 +14,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Regenerar y validar los JSON
+      - name: Regenerar, validar los JSON y probar los nodos Code
         run: |
           python scripts/build_workflows.py
           git diff --exit-code workflows/
+          node scripts/probar_nodos_code.mjs
